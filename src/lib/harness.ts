@@ -41,7 +41,7 @@ export interface TestOutcome {
 }
 
 export interface RunOutcome {
-  status: "passed" | "failed" | "compile_error" | "runtime_error";
+  status: "passed" | "failed" | "compile_error" | "runtime_error" | "model_missing";
   tests?: TestOutcome[];
   message?: string;
   line?: number;
@@ -52,6 +52,9 @@ export function interpret(
   userLines: number
 ): RunOutcome {
   if (!raw.compiled) {
+    if (/ACM_\w+__c/.test(raw.compileProblem ?? "") && /Invalid type|No such column|Variable does not exist|Invalid field|sObject type/i.test(raw.compileProblem ?? "")) {
+      return { status: "model_missing", message: raw.compileProblem };
+    }
     const line = raw.line ?? 0;
     if (line > 0 && line <= userLines) {
       return { status: "compile_error", message: raw.compileProblem, line };

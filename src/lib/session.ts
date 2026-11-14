@@ -5,6 +5,7 @@ export interface SfSession {
   refreshToken?: string;
   instanceUrl: string;
   username?: string;
+  userId?: string;
   orgType?: string;
   isSandbox?: boolean;
 }

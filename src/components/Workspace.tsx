@@ -8,6 +8,7 @@ import { EditorView } from "@codemirror/view";
 import type { RunOutcome } from "@/lib/harness";
 import { LEVELS, Problem, PROBLEMS } from "@/lib/problems";
 import { clearDraft, loadDraft, saveDraft, useOrg, useSolved } from "@/lib/progress";
+import ModelSetup from "./ModelSetup";
 import RichText from "./RichText";
 
 function useDark() {
@@ -111,6 +112,7 @@ export default function Workspace({ problem }: { problem: Problem }) {
           <div className="prose">
             <RichText text={problem.description} />
           </div>
+          {problem.usesModel && <ModelSetup org={org} compact />}
 
           <h2 className="label">Examples</h2>
           <div className="examples">
@@ -188,6 +190,14 @@ export default function Workspace({ problem }: { problem: Problem }) {
               <div className="console console-error">
                 <strong>Compile error{outcome.line ? ` on line ${outcome.line}` : ""}.</strong> {outcome.message}
               </div>
+            )}
+            {outcome?.status === "model_missing" && (
+              <>
+                <div className="console console-error">
+                  <strong>The practice objects aren't in your org yet.</strong> Salesforce said: {outcome.message}
+                </div>
+                <ModelSetup org={org} forceOpen />
+              </>
             )}
             {outcome?.status === "runtime_error" && (
               <div className="console console-error">

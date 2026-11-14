@@ -36,6 +36,7 @@ export async function describeOrg(accessToken: string, instanceUrl: string) {
     orgType: org?.OrganizationType as string | undefined,
     isSandbox: Boolean(org?.IsSandbox),
     username: (user?.preferred_username || user?.name) as string | undefined,
+    userId: user?.user_id as string | undefined,
   };
 }
 
@@ -98,3 +99,36 @@ export async function executeAnonymous(session: SfSession, code: string): Promis
     return { result: await soapExecute(next, code), session: next };
   }
 }
+
+// REST call against the connected org, refreshing the access token once if it has expired.
+export async function sfRest(
+  session: SfSession,
+  path: string,
+  init: { method?: string; body?: unknown } = {}
+): Promise<{ status: number; data: any; session: SfSession }> {
+  const call = (s: SfSession) =>
+    fetch(`${s.instanceUrl}${path}`, {
+      method: init.method ?? "GET",
+      headers: { Authorization: `Bearer ${s.accessToken}`, "Content-Type": "application/json" },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    });
+  let current = session;
+  let res = await call(current);
+  if (res.status === 401 && current.refreshToken) {
+    const t = await tokenRequest({ grant_type: "refresh_token", refresh_token: current.refreshToken });
+    current = { ...current, accessToken: t.access_token, instanceUrl: t.instance_url || current.instanceUrl };
+    res = await call(current);
+  }
+  if (res.status === 401) throw new SessionExpired();
+  const text = await res.text();
+  let data: any = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = text;
+  }
+  return { status: res.status, data, session: current };
+}
+
+export const sfErrorText = (data: any) =>
+  Array.isArray(data) ? data.map((e) => e.message || e.errorCode).join("; ") : data?.message || String(data);

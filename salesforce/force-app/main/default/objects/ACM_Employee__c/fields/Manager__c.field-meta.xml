@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Manager__c</fullName>
+    <label>Manager</label>
+    <description>Reporting manager.</description>
+    <referenceTo>ACM_Employee__c</referenceTo>
+    <relationshipName>Direct_Reports</relationshipName>
+    <relationshipLabel>Direct Reports</relationshipLabel>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <type>Lookup</type>
+</CustomField>

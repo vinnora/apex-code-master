@@ -2,13 +2,13 @@
 
 **Powered by Vinnora** (Vinnorasoft Tech Solutions Pvt Ltd, www.vinnora.com)
 
-Real-world Salesforce Apex practice in three levels — Beginner, Intermediate and Master, 20 problems each, getting harder as you go. Every problem is Salesforce work: no general puzzles.
+Real-world Salesforce Apex practice in three levels — Beginner, Intermediate and Master, 50 problems each (150 in total), getting gradually harder within each level and grouped into five stages of ten. Every problem is Salesforce work: no general puzzles.
 
 | Level | Covers |
 | --- | --- |
-| Beginner | sObjects; insert, update, delete, undelete and upsert; basic SOQL; Lists, Sets and Maps of records; DmlException |
-| Intermediate | Relationship and aggregate SOQL, GROUP BY, describe calls, safe dynamic SOQL, partial-success DML, savepoints, custom exceptions, trigger handlers, roll-ups, lead conversion |
-| Master | Sync vs async choice, governor limits, HttpRequest and JSON for integrations, Queueable (including chaining), Schedulable and cron, Batch Apex (QueryLocator, Iterable, Stateful, error reporting), HAVING, round-robin assignment, after-update automation, merge, deep clone, hierarchies |
+| Beginner | sObjects and custom objects; insert, update, delete, undelete and upsert (including by external Id); basic SOQL; Lists, Sets and Maps of records; DmlException; courses, products, attendance, leave and payments |
+| Intermediate | Relationship, aggregate, semi-join and anti-join SOQL, describe calls, safe dynamic SOQL and LIKE search, partial-success DML, savepoints, custom exceptions, trigger handlers, roll-ups, invoice totals, stock transfers, GPA, payroll, lead conversion |
+| Master | Sync vs async choice, governor limits, financial-year numbering, CSV, JSON and HTTP integrations, GST summaries, aging buckets, stock allocation, Queueable, Schedulable, Batch Apex (QueryLocator, Iterable, Stateful, error reporting), payment and won-deal triggers, merge, deep clone, hierarchies and cycle detection |
 
 ### How async problems are tested
 
@@ -22,6 +22,42 @@ Anonymous Apex cannot enqueue or schedule classes declared inside it, so the tes
 4. The script runs through the Apex SOAP API `executeAnonymous` call. Compile errors are mapped back to the line in the user's editor.
 
 Only **Developer Edition** orgs and **sandboxes** are accepted; production orgs are refused at sign-in.
+
+## Practice data model
+
+About half the problems use a small business data model alongside standard objects, much like ApexSandbox's packaged data model. It has 12 custom objects, all prefixed `ACM_`:
+
+| Area | Objects |
+| --- | --- |
+| Learning | `ACM_Course__c`, `ACM_Student__c`, `ACM_Enrollment__c` (junction) |
+| Sales & Billing | `ACM_Invoice__c` (linked to Account and Opportunity), `ACM_Invoice_Line__c`, `ACM_Payment__c` |
+| Inventory | `ACM_Product__c` (SKU external Id, HSN, GST rate), `ACM_Warehouse__c`, `ACM_Stock__c` |
+| HR | `ACM_Employee__c` (self-lookup manager), `ACM_Attendance__c`, `ACM_Leave_Request__c` |
+
+The **Data model** page in the app documents every field. `src/lib/dataModel.ts` is the single source of truth.
+
+There are three ways to put it in a learner's org:
+
+1. **One click in the app (default).** On any problem that uses the objects, or on the Data model page, **Set up practice objects** creates the objects and fields through the Tooling API, then creates the `ACM_Practice_Data_Model` permission set and assigns it to the user. It runs in 13 short steps, skips anything that already exists, and needs a System Administrator in a Developer Edition org or sandbox. If a run uses an object that's missing, the results panel offers the same button.
+2. **Salesforce CLI.** The same model is Salesforce DX source in `salesforce/`:
+   ```bash
+   sf project deploy start --source-dir salesforce/force-app --target-org my-dev-org
+   sf org assign permset --name ACM_Practice_Data_Model --target-org my-dev-org
+   ```
+3. **An installable package link**, like ApexSandbox. With a Dev Hub org:
+   ```bash
+   cd salesforce
+   sf package create --name "Apex Code Master Data Model" --package-type Unlocked --path force-app --no-namespace --target-dev-hub DevHub
+   sf package version create --package "Apex Code Master Data Model" --installation-key-bypass --wait 30 --target-dev-hub DevHub
+   sf package version promote --package "Apex Code Master Data Model@1.0.0-1" --target-dev-hub DevHub
+   ```
+   Put the resulting `04t…` version Id in `MODEL_PACKAGE_ID`. The Data model page then shows an install link for the learner's own org. After installing, learners click **Set up practice objects** once to get the permission set.
+
+If you change `dataModel.ts`, regenerate the SFDX source with `npm run generate:metadata`.
+
+### Why the permission set matters
+
+Anonymous Apex runs as the signed-in user and respects field-level security when it compiles, so new custom fields are invisible to it until the user has access. The setup step and the CLI commands both grant that access.
 
 ## 1. Create the External Client App in Salesforce
 
@@ -65,7 +101,12 @@ Numbers are compared by value, everything else by its JSON form (so Strings are 
 
 | Path | What it does |
 | --- | --- |
-| `src/lib/problems.ts` | The 60 problems, tests and hints |
+| `src/lib/problems.ts` | Problem order per level, plus the original problems |
+| `src/lib/problemsBeginner.ts`, `problemsIntermediate.ts`, `problemsMaster.ts` | The newer problems for each level |
+| `src/lib/dataModel.ts` | Practice data model definition |
+| `src/lib/modelSetup.ts` | One-click setup through the Tooling API |
+| `salesforce/` | Generated SFDX source and permission set |
+| `scripts/generate-metadata.mts` | Regenerates `salesforce/` from the data model |
 | `src/app/globals.css` | Vinnora Wild Orbit theme (light and dark) |
 | `src/lib/harness.ts` | Builds the Apex test script and reads the results |
 | `src/lib/salesforce.ts` | OAuth token calls, org check, `executeAnonymous` |

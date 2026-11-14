@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Leave Request</label>
+    <pluralLabel>Leave Requests</pluralLabel>
+    <description>A request for time off.</description>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ReadWrite</sharingModel>
+    <nameField>
+        <label>Leave Number</label>
+        <displayFormat>LV-{00000}</displayFormat>
+        <type>AutoNumber</type>
+    </nameField>
+    <startingNumber>1</startingNumber>
+</CustomObject>

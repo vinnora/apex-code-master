@@ -37,6 +37,10 @@ export default function Header() {
               <span className="wordmark-by">powered by Vinnora</span>
             </span>
           </Link>
+          <nav className="topnav" aria-label="Main">
+            <Link href="/">Problems</Link>
+            <Link href="/data-model">Data model</Link>
+          </nav>
           <div className="org">
             {org === null ? null : org.connected ? (
               <>

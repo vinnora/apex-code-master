@@ -5,45 +5,31 @@
 // Optional `setup` runs Apex statements first, in the same block. The whole run is one anonymous
 // Apex transaction that is always rolled back, so DML never persists in the org.
 
-export type Level = "beginner" | "intermediate" | "master";
+import type { Level, Problem, Raw } from "./problemTypes";
+import { beginnerExtra } from "./problemsBeginner";
+import { intermediateExtra } from "./problemsIntermediate";
+import { masterExtra } from "./problemsMaster";
 
-export interface Test {
-  expr: string;
-  expected: string;
-  setup?: string;
-}
-
-export interface Problem {
-  id: string;
-  level: Level;
-  order: number;
-  title: string;
-  topics: string[];
-  description: string;
-  template: string;
-  hints: string[];
-  tests: Test[];
-}
+export type { Level, Problem, Test } from "./problemTypes";
 
 export const LEVELS: Record<Level, { name: string; points: number; blurb: string }> = {
   beginner: {
     name: "Beginner",
     points: 50,
-    blurb: "sObjects, insert, update, delete and undelete, basic SOQL, and Lists, Sets and Maps of records.",
+    blurb: "sObjects and custom objects, insert, update, delete, undelete and upsert, basic SOQL, and Lists, Sets and Maps of records.",
   },
   intermediate: {
     name: "Intermediate",
     points: 100,
-    blurb: "Relationship and aggregate queries, partial-success DML, savepoints, describe calls, dynamic SOQL and trigger handlers.",
+    blurb: "Relationship, aggregate and semi-join queries, partial-success DML, savepoints, describe calls, dynamic SOQL and trigger handlers for billing, stock and HR.",
   },
   master: {
     name: "Master",
     points: 200,
-    blurb: "Batch, Queueable and Schedulable Apex, governor limits, JSON and HTTP for integrations, merges, clones and hierarchies.",
+    blurb: "Batch, Queueable and Schedulable Apex, governor limits, CSV, JSON and HTTP integrations, GST invoicing, stock allocation, payroll and hierarchies.",
   },
 };
 
-type Raw = Omit<Problem, "id" | "level" | "order">;
 
 const TODAY = "Date.today()";
 
@@ -1098,14 +1084,64 @@ const master: Raw[] = [
   },
 ];
 
+const ORDER: Record<Level, string[]> = {
+  beginner: [
+    "Build an Account in Memory", "Read a Field by Name", "Set a Field by Name", "Build a Course in Memory", "Line Total with GST",
+    "Is the Invoice Overdue?", "Student's Age", "Insert an Account", "Insert a Student", "Insert a Course with Valid Credits",
+    "Add a Product Item", "Add a Contact to an Account", "Update a Field", "Update a Student's Email", "Deactivate a Course",
+    "Delete a Record", "Delete Inactive Courses", "Restore from the Recycle Bin", "Insert or Update with Upsert", "Upsert by SKU",
+    "Bulk Insert in One Statement", "Bulk Insert Students", "Find a Record Safely", "Find a Student by Email", "Count Related Records",
+    "Count Courses by Credits", "Top Opportunities", "Products by Price", "List: Contact Last Names", "List: Student Emails",
+    "Set: Distinct Industries", "Set: Student Cities", "Set: Parent Ids", "Map: Records by Id", "Map: Products by SKU",
+    "Map: Contacts per Account", "Map: Stock per Warehouse", "New Opportunity with Defaults", "Close a Case", "Create a Follow-up Task",
+    "Mark Attendance", "Apply for Leave", "Record a Payment", "Enroll a Student", "Handle a DML Error",
+    "Courses of a Student", "Low Stock in a Warehouse", "Cancel an Invoice", "Prefix Account Names in Bulk", "Clone a Course",
+  ],
+  intermediate: [
+    "Child-to-Parent Query", "Which Object Is This Id?", "Map of Lists", "Parent-to-Child Subquery", "Course Rosters",
+    "Aggregate: Won Amount", "Recalculate an Invoice Total", "Amount Due", "GROUP BY: Cases per Priority", "Payments by Mode",
+    "Enrollments per Course", "Stock Across Warehouses", "Monthly Attendance Summary", "Semi-Join: Accounts with Wins", "Anti-Join: Students Without Courses",
+    "Latest Invoice per Customer", "Invoices Due This Week", "Is This Field Editable?", "Read Picklist Values", "List Custom Fields",
+    "Safe Dynamic SOQL", "Safe Name Search", "Set Any Field on Any Records", "Tasks by Related Object", "Sort Products by Price",
+    "Partial-Success Insert", "Report Failed Rows", "Import Products by SKU", "All or Nothing with a Savepoint", "Throw a Custom Exception",
+    "Adjust Stock", "Transfer Stock with a Savepoint", "Leave Days on Weekdays", "Student GPA", "Payable Salary",
+    "Reporting Chain", "Direct Report Counts", "Trigger Handler: Set Defaults", "Trigger Handler: Escalate Cases", "Trigger Handler: What Changed?",
+    "Trigger Handler: Fill Line Prices", "Bulk Discount Update", "Approve Leave Requests", "Mark Fully Paid Invoices", "Roll-up Without a Roll-up Field",
+    "Copy Parent Field to Children", "Block Duplicate Contacts", "Trigger Handler: No Double Enrollment", "Overlapping Leave Check", "Convert a Lead",
+  ],
+  master: [
+    "Synchronous or Asynchronous?", "Governor Limit Guard", "Financial-Year Invoice Number", "Late Fee", "Build an HTTP Request",
+    "API Response to Records", "Records to an API Payload", "Export Records as CSV", "Import Students from CSV", "Import an Invoice from JSON",
+    "No SOQL in Loops", "Whitelisted Dynamic Query", "GST Summary for an Invoice", "Revenue by Month", "Aging Buckets",
+    "Grade Distribution", "Top Courses", "Account Health Score", "Longest Present Streak", "Leave Balance",
+    "Invoice from an Order", "Allocate Stock Across Warehouses", "Cancel and Restock", "Approve Leave and Mark Attendance", "Complete Enrollments with Grades",
+    "Bulk Enroll Without Duplicates", "Upsert with an Error Report", "Queueable Job", "Reorder Queueable", "Chained Queueable in Chunks",
+    "Schedulable Job and Cron", "Auto-Absent Schedulable", "Batch Apex: start()", "Batch Apex: execute()", "Overdue Invoice Batch",
+    "Batch Apex over an Iterable", "Cleanup Batch for Unenrolled Students", "Stateful Batch Totals", "Payroll Batch", "Batch Error Report",
+    "HAVING: Accounts with Many Open Cases", "Round-Robin Lead Assignment", "Payment Trigger: Settle Invoices", "Closed-Won Automation", "Won Opportunity to Invoice",
+    "Merge Duplicate Accounts", "Deep Clone with Children", "Team Size", "Account Hierarchy Depth", "Block Circular Managers",
+  ],
+};
+
+const usesModel = (r: Raw) => [r.template, ...r.tests.map((t) => `${t.setup ?? ""} ${t.expr} ${t.expected}`)].some((s) => s.includes("ACM_"));
+
 function build(level: Level, prefix: string, raws: Raw[]): Problem[] {
-  return raws.map((r, i) => ({ ...r, level, order: i + 1, id: `${prefix}${String(i + 1).padStart(2, "0")}` }));
+  const byTitle = new Map(raws.map((r) => [r.title, r]));
+  if (byTitle.size !== raws.length) throw new Error(`Duplicate problem titles in ${level}`);
+  const order = ORDER[level];
+  const missing = raws.filter((r) => !order.includes(r.title)).map((r) => r.title);
+  if (missing.length || order.length !== raws.length) throw new Error(`${level} order mismatch: ${missing.join(", ")}`);
+  return order.map((title, i) => {
+    const r = byTitle.get(title);
+    if (!r) throw new Error(`Unknown ${level} problem: ${title}`);
+    return { ...r, level, order: i + 1, id: `${prefix}${String(i + 1).padStart(2, "0")}`, usesModel: usesModel(r) };
+  });
 }
 
 export const PROBLEMS: Problem[] = [
-  ...build("beginner", "b", beginner),
-  ...build("intermediate", "i", intermediate),
-  ...build("master", "m", master),
+  ...build("beginner", "b", [...beginner, ...beginnerExtra]),
+  ...build("intermediate", "i", [...intermediate, ...intermediateExtra]),
+  ...build("master", "m", [...master, ...masterExtra]),
 ];
 
 export const getProblem = (id: string) => PROBLEMS.find((p) => p.id === id);
