@@ -54,9 +54,14 @@ export default function Header() {
                 </button>
               </>
             ) : (
-              <a className="btn btn-primary" href={`/api/auth/login?returnTo=${encodeURIComponent(pathname)}`}>
-                Connect Salesforce org
-              </a>
+              <>
+                <a className="sandbox-link" href={`/api/auth/login?env=sandbox&returnTo=${encodeURIComponent(pathname)}`}>
+                  Using a sandbox?
+                </a>
+                <a className="btn btn-primary" href={`/api/auth/login?returnTo=${encodeURIComponent(pathname)}`} title="Sign in on login.salesforce.com">
+                  Connect Salesforce org
+                </a>
+              </>
             )}
           </div>
         </div>

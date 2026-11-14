@@ -78,7 +78,7 @@ cp .env.example .env.local   # then fill in the values
 npm run dev
 ```
 
-Open http://localhost:3000, click **Connect Salesforce org**, and solve a problem.
+Open http://localhost:3000, click **Connect Salesforce org**, and solve a problem. The button always opens Salesforce's own sign-in page at **login.salesforce.com**, where users enter their Developer Edition or Trailhead playground username and password. Sandbox users click **Using a sandbox?** instead, which signs in at **test.salesforce.com**.
 
 Before sharing the app, run one solution for each problem in your own org. A few problems depend on standard org setup (for example the `Escalated` Case status, the `Customer - Direct` Account type, and a converted Lead status), and active validation rules or duplicate rules in an org can block test inserts.
 

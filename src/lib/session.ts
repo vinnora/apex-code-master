@@ -6,6 +6,7 @@ export interface SfSession {
   instanceUrl: string;
   username?: string;
   userId?: string;
+  loginHost?: string;
   orgType?: string;
   isSandbox?: boolean;
 }

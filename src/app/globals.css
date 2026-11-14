@@ -332,3 +332,6 @@ h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
 .dm-cli p { color: var(--muted); }
 .dm-cli pre { background: var(--sunk); padding: 12px 14px; border-radius: 10px; overflow-x: auto; }
 .dm .intro p code { background: var(--sunk); padding: 1px 5px; border-radius: 4px; }
+
+.sandbox-link { font-size: 13px; color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.sandbox-link:hover { color: var(--ink); }

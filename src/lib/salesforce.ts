@@ -1,7 +1,14 @@
 import type { SfSession } from "./session";
 
 export const API_VERSION = "62.0";
-export const loginUrl = () => (process.env.SF_LOGIN_URL || "https://login.salesforce.com").replace(/\/$/, "");
+// Users sign in on Salesforce's own login page: login.salesforce.com for Developer Edition and
+// Trailhead orgs, test.salesforce.com for sandboxes.
+export const LOGIN_HOSTS = {
+  production: "https://login.salesforce.com",
+  sandbox: "https://test.salesforce.com",
+} as const;
+export type LoginEnv = keyof typeof LOGIN_HOSTS;
+export const loginHostFor = (env: string | null | undefined) => (env === "sandbox" ? LOGIN_HOSTS.sandbox : LOGIN_HOSTS.production);
 
 export function config() {
   const clientId = process.env.SF_CLIENT_ID;
@@ -11,10 +18,10 @@ export function config() {
   return { clientId, clientSecret, callbackUrl };
 }
 
-export async function tokenRequest(params: Record<string, string>) {
+export async function tokenRequest(params: Record<string, string>, loginHost: string = LOGIN_HOSTS.production) {
   const { clientId, clientSecret } = config();
   const body = new URLSearchParams({ client_id: clientId, ...(clientSecret ? { client_secret: clientSecret } : {}), ...params });
-  const res = await fetch(`${loginUrl()}/services/oauth2/token`, {
+  const res = await fetch(`${loginHost}/services/oauth2/token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body,
@@ -94,7 +101,7 @@ export async function executeAnonymous(session: SfSession, code: string): Promis
     return { result: await soapExecute(session, code), session };
   } catch (e) {
     if (!(e instanceof SessionExpired) || !session.refreshToken) throw e;
-    const t = await tokenRequest({ grant_type: "refresh_token", refresh_token: session.refreshToken });
+    const t = await tokenRequest({ grant_type: "refresh_token", refresh_token: session.refreshToken }, session.loginHost);
     const next = { ...session, accessToken: t.access_token, instanceUrl: t.instance_url || session.instanceUrl };
     return { result: await soapExecute(next, code), session: next };
   }
@@ -115,7 +122,7 @@ export async function sfRest(
   let current = session;
   let res = await call(current);
   if (res.status === 401 && current.refreshToken) {
-    const t = await tokenRequest({ grant_type: "refresh_token", refresh_token: current.refreshToken });
+    const t = await tokenRequest({ grant_type: "refresh_token", refresh_token: current.refreshToken }, current.loginHost);
     current = { ...current, accessToken: t.access_token, instanceUrl: t.instance_url || current.instanceUrl };
     res = await call(current);
   }
