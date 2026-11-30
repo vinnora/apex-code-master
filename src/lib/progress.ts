@@ -13,8 +13,11 @@ function read(): string[] {
 
 export function useSolved() {
   const [solved, setSolved] = useState<Set<string>>(new Set());
+  // False until the saved progress has been read from the browser, so pages can wait before locking anything.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     setSolved(new Set(read()));
+    setReady(true);
     const onStorage = () => setSolved(new Set(read()));
     window.addEventListener("storage", onStorage);
     window.addEventListener("acm-progress", onStorage);
@@ -32,7 +35,7 @@ export function useSolved() {
     setSolved(next);
     window.dispatchEvent(new Event("acm-progress"));
   }, []);
-  return { solved, markSolved };
+  return { solved, ready, markSolved };
 }
 
 export const draftKey = (id: string) => `acm.code.${id}`;
@@ -59,6 +62,8 @@ export interface OrgStatus {
   username?: string;
   orgType?: string;
   host?: string;
+  // True when the server has a shared practice org, so code can run without signing in.
+  shared?: boolean;
 }
 
 export function useOrg() {

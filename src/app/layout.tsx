@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import "./globals.css";
 
@@ -25,12 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Header />
         </Suspense>
         {children}
-        <footer className="foot">
-          <span>Code runs in the Salesforce org you connect. Every run is rolled back, so no test data is saved.</span>
-          <span>
-            Apex Code Master is powered by <strong>Vinnora</strong> · Vinnorasoft Tech Solutions Pvt Ltd · www.vinnora.com
-          </span>
-        </footer>
+        <Footer className="site-foot" />
       </body>
     </html>
   );

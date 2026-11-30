@@ -69,7 +69,7 @@ export interface AnonResult {
   line?: number;
 }
 
-async function soapExecute(session: SfSession, code: string): Promise<AnonResult> {
+export async function soapExecute(session: Pick<SfSession, "accessToken" | "instanceUrl">, code: string): Promise<AnonResult> {
   const envelope = `<?xml version="1.0" encoding="UTF-8"?>
 <env:Envelope xmlns:env="http://schemas.xmlsoap.org/soap/envelope/" xmlns:apex="http://soap.sforce.com/2006/08/apex">
 <env:Header><apex:SessionHeader><apex:sessionId>${xmlEscape(session.accessToken)}</apex:sessionId></apex:SessionHeader></env:Header>
