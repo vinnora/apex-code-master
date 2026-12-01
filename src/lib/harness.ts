@@ -5,6 +5,8 @@ import type { Problem } from "./problems";
 // Throwing at the end makes Salesforce roll back the whole transaction, so DML never persists.
 
 export const RESULT_MARKER = "VNR_RESULT::";
+const COMPILED = "COMPILED";
+export type RunMode = "run" | "compile";
 
 const HELPERS = `
 class VnrResultException extends Exception {}
@@ -18,7 +20,10 @@ String vnrShow(Object o) { return JSON.serialize(o).abbreviate(300); }
 List<Map<String, Object>> vnrResults = new List<Map<String, Object>>();
 `;
 
-export function buildScript(userCode: string, problem: Problem): { script: string; userLines: number } {
+// In compile mode the tests are compiled but skipped, so Salesforce checks the code and that the
+// tests can call it without running them. The script still ends by throwing, so any top-level
+// statements in the user's code are rolled back too.
+export function buildScript(userCode: string, problem: Problem, mode: RunMode = "run"): { script: string; userLines: number } {
   const blocks = problem.tests.map(
     (t, i) => `try {
 ${t.setup ?? ""}
@@ -29,7 +34,11 @@ vnrResults.add(new Map<String, Object>{'i' => ${i}, 'pass' => vnrSame(vnrActual,
 vnrResults.add(new Map<String, Object>{'i' => ${i}, 'pass' => false, 'error' => vnrE.getTypeName() + ': ' + vnrE.getMessage()});
 }`
   );
-  const script = [userCode, HELPERS, ...blocks, `throw new VnrResultException('${RESULT_MARKER}' + JSON.serialize(vnrResults));`].join("\n");
+  const body =
+    mode === "compile"
+      ? ["Boolean vnrRun = false;", "if (vnrRun) {", ...blocks, "}", `throw new VnrResultException('${RESULT_MARKER}${COMPILED}');`]
+      : [...blocks, `throw new VnrResultException('${RESULT_MARKER}' + JSON.serialize(vnrResults));`];
+  const script = [userCode, HELPERS, ...body].join("\n");
   return { script, userLines: userCode.split("\n").length };
 }
 
@@ -41,7 +50,7 @@ export interface TestOutcome {
 }
 
 export interface RunOutcome {
-  status: "passed" | "failed" | "compile_error" | "runtime_error" | "model_missing";
+  status: "passed" | "failed" | "compiled" | "compile_error" | "runtime_error" | "model_missing";
   tests?: TestOutcome[];
   message?: string;
   line?: number;
@@ -61,7 +70,7 @@ export function interpret(
     }
     return {
       status: "compile_error",
-      message: `The tests couldn't call your code: ${raw.compileProblem ?? "unknown problem"}. Check that the method name, parameters and return type match the starter code.`,
+      message: `The tests couldn't call your code: ${(raw.compileProblem ?? "unknown problem").replace(/\.+$/, "")}. Check that the method name, parameters and return type match the starter code.`,
     };
   }
   const msg = raw.exceptionMessage ?? "";
@@ -69,8 +78,10 @@ export function interpret(
   if (at === -1) {
     return { status: "runtime_error", message: msg || "The code ran without producing test results." };
   }
+  const payload = msg.slice(at + RESULT_MARKER.length);
+  if (payload.startsWith(COMPILED)) return { status: "compiled" };
   try {
-    const tests = JSON.parse(msg.slice(at + RESULT_MARKER.length)) as TestOutcome[];
+    const tests = JSON.parse(payload) as TestOutcome[];
     return { status: tests.every((t) => t.pass) ? "passed" : "failed", tests };
   } catch {
     return { status: "runtime_error", message: "Couldn't read the test results returned by Salesforce." };

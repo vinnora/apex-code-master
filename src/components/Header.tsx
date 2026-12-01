@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useOrg } from "@/lib/progress";
 
 export default function Header() {
@@ -16,6 +16,19 @@ export default function Header() {
     if (auth === "error") setNotice({ kind: "error", text: params.get("reason") || "Couldn't connect the org." });
   }, [params]);
 
+  // The problem workspace sizes its panes from the bar's real height, which changes when it wraps.
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const publish = () => document.documentElement.style.setProperty("--topbar-h", `${el.offsetHeight}px`);
+    publish();
+    const watch = new ResizeObserver(publish);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const wide = pathname.startsWith("/problem/");
+
   async function disconnect() {
     await fetch("/api/auth/logout", { method: "POST" });
     setOrg({ connected: false });
@@ -23,7 +36,7 @@ export default function Header() {
 
   return (
     <>
-      <header className="topbar">
+      <header className={`topbar ${wide ? "wide" : ""}`} ref={bar}>
         <div className="topbar-inner">
           <Link href="/" className="wordmark" aria-label="Apex Code Master home">
             <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" className="orbit-mark">
@@ -58,8 +71,12 @@ export default function Header() {
                 <a className="sandbox-link" href={`/api/auth/login?env=sandbox&returnTo=${encodeURIComponent(pathname)}`}>
                   Using a sandbox?
                 </a>
-                <a className="btn btn-primary" href={`/api/auth/login?returnTo=${encodeURIComponent(pathname)}`} title="Sign in on login.salesforce.com">
-                  Connect Salesforce org
+                <a
+                  className={`btn ${org.shared ? "btn-quiet" : "btn-primary"}`}
+                  href={`/api/auth/login?returnTo=${encodeURIComponent(pathname)}`}
+                  title="Sign in on login.salesforce.com"
+                >
+                  {org.shared ? "Use your own org" : "Connect Salesforce org"}
                 </a>
               </>
             )}
@@ -67,7 +84,7 @@ export default function Header() {
         </div>
       </header>
       {notice && (
-        <div className={`notice notice-${notice.kind}`} role="status">
+        <div className={`notice notice-${notice.kind} ${wide ? "wide" : ""}`} role="status">
           <span>{notice.text}</span>
           <button className="btn btn-quiet" onClick={() => setNotice(null)} aria-label="Dismiss">
             Dismiss

@@ -4,6 +4,8 @@
 
 Real-world Salesforce Apex practice in three levels — Beginner, Intermediate and Master, 50 problems each (150 in total), getting gradually harder within each level and grouped into five stages of ten. Every problem is Salesforce work: no general puzzles.
 
+The home page shows one card per level. **Start** or **Continue** opens that level's page, which lists its five stages. Stage 1 is open from the start; each later stage opens once every problem in the stage before it is solved. Inside an open stage, problems can be solved in any order. Progress is kept in the browser, so the lock is a guide for learners, not access control.
+
 | Level | Covers |
 | --- | --- |
 | Beginner | sObjects and custom objects; insert, update, delete, undelete and upsert (including by external Id); basic SOQL; Lists, Sets and Maps of records; DmlException; courses, products, attendance, leave and payments |
@@ -12,16 +14,32 @@ Real-world Salesforce Apex practice in three levels — Beginner, Intermediate a
 
 ### How async problems are tested
 
-Anonymous Apex cannot enqueue or schedule classes declared inside it, so the tests call the interface methods directly: `start`, `execute` and `finish` for Batch Apex, `execute(null)` for Queueable and Schedulable. That checks the same logic the platform would run. Tests also check governor limits, for example that a method uses one DML statement or one query. Users connect their own Developer Edition org (or a Trailhead playground or sandbox), write a method in the browser, and the app runs it against the tests in their org.
+Anonymous Apex cannot enqueue or schedule classes declared inside it, so the tests call the interface methods directly: `start`, `execute` and `finish` for Batch Apex, `execute(null)` for Queueable and Schedulable. That checks the same logic the platform would run. Tests also check governor limits, for example that a method uses one DML statement or one query. Users write a method in the browser and the app runs it against the tests in a Salesforce org: their own Developer Edition org (or Trailhead playground or sandbox) if they connect one, otherwise the shared practice org described below.
 
 ## How running code works
 
-1. The user signs in to Salesforce with OAuth (web server flow with PKCE). Tokens are kept in an encrypted, http-only cookie.
-2. On **Run tests**, the server builds one anonymous Apex script: the user's code, then a block per test that calls their method and compares the result with the expected value.
+The problem page splits the full width 30/70: the problem on the left, the editor on the right filling the screen, and the test cases under the editor. **Compile** and **Run** sit at the bottom right of the editor (Ctrl+Enter also runs).
+
+1. The code runs in the user's own org when they have connected one, and in the shared practice org otherwise. Connecting uses OAuth (web server flow with PKCE); tokens are kept in an encrypted, http-only cookie.
+2. On **Run**, the server builds one anonymous Apex script: the user's code, then a block per test that calls their method and compares the result with the expected value.
 3. The script ends by throwing an exception that carries the results as JSON. Salesforce rolls back the whole transaction, so records created by DML problems are never saved.
 4. The script runs through the Apex SOAP API `executeAnonymous` call. Compile errors are mapped back to the line in the user's editor.
+5. **Compile** sends the same script with the tests wrapped in a block that is never entered. Salesforce still compiles everything, so it reports syntax errors and a wrong method signature without running the tests.
 
-Only **Developer Edition** orgs and **sandboxes** are accepted; production orgs are refused at sign-in.
+For users who connect an org, only **Developer Edition** orgs and **sandboxes** are accepted; production orgs are refused at sign-in.
+
+## Run without signing in (shared practice org)
+
+Apex can only be compiled by Salesforce, so letting visitors run code without connecting an org means the server needs an org of its own. Set `SF_SHARED_ORG_URL` and the app signs in to that org with the OAuth **client credentials** flow and runs anonymous visitors' code there. Leave it unset and Compile and Run ask the visitor to connect an org instead.
+
+Setup:
+
+1. Use a Developer Edition org **kept only for this**. Anyone on the internet can send Apex to it, and that code runs with the Run As user's access. Every run is rolled back, but treat the org as disposable: no real data, no other integrations.
+2. In that org's External Client App, under **OAuth Settings**, turn on **Enable Client Credentials Flow**. Under **Policies → OAuth Flows**, choose a **Run As** user. A user with only the access the problems need is safest; it must be able to create and delete Accounts, Contacts, Leads, Opportunities, Cases and Tasks, and have the `ACM_Practice_Data_Model` permission set.
+3. Put the practice objects in the org: `sf project deploy start --source-dir salesforce/force-app` and assign the `ACM_Practice_Data_Model` permission set to the Run As user. (Connecting that org in the app as the Run As user and clicking **Set up practice objects** does the same.)
+4. Set `SF_SHARED_ORG_URL` to the org's My Domain URL, for example `https://your-domain.develop.my.salesforce.com`. The app reuses `SF_CLIENT_ID` and `SF_CLIENT_SECRET`; if the practice org has its own External Client App, set `SF_SHARED_CLIENT_ID` and `SF_SHARED_CLIENT_SECRET` too.
+
+Shared runs are limited to 20 a minute per address. The counter lives in server memory, so on serverless hosting it slows one busy instance rather than enforcing a hard cap. A Developer Edition org also has a daily API request limit, and every Compile or Run uses one request.
 
 ## Practice data model
 
@@ -86,6 +104,8 @@ Before sharing the app, run one solution for each problem in your own org. A few
 
 Deploy to Vercel (or any Node host). Set the same environment variables there, with `SF_CALLBACK_URL` set to your live URL, and add that URL to the External Client App's callback list.
 
+The live site is `https://apex.vinnora.com`, so in production `SF_CALLBACK_URL` is `https://apex.vinnora.com/api/auth/callback`.
+
 ## Adding or editing problems
 
 All problems are in `src/lib/problems.ts`. Each test is an Apex expression and the Apex expression it should equal:
@@ -108,8 +128,11 @@ Numbers are compared by value, everything else by its JSON form (so Strings are 
 | `salesforce/` | Generated SFDX source and permission set |
 | `scripts/generate-metadata.mts` | Regenerates `salesforce/` from the data model |
 | `src/app/globals.css` | Vinnora Wild Orbit theme (light and dark) |
-| `src/lib/harness.ts` | Builds the Apex test script and reads the results |
+| `src/lib/stages.ts` | Stages of ten problems and the rule that unlocks them |
+| `src/lib/harness.ts` | Builds the Apex test script (run or compile-only) and reads the results |
+| `src/lib/sharedOrg.ts` | Sign-in and runs for the shared practice org |
 | `src/lib/salesforce.ts` | OAuth token calls, org check, `executeAnonymous` |
 | `src/app/api/auth/*` | Sign in, callback, sign out, current org |
-| `src/app/api/run` | Runs a solution |
-| `src/components` | Home page, problem workspace, header |
+| `src/app/api/run` | Compiles or runs a solution |
+| `src/app/level/[level]` | A level's stages and problem lists |
+| `src/components` | Home page, level page, problem workspace, header |

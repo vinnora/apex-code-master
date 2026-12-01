@@ -78,6 +78,23 @@ export default function ModelSetup({
     check();
   }
 
+  if (!org?.connected && org?.shared && !standalone) {
+    return (
+      <div className={`model-card ${compact ? "compact" : ""}`}>
+        <p>
+          {forceOpen ? (
+            <>The practice org is missing these objects, so this problem can't run there right now. Connect your own org to set them up in it. </>
+          ) : (
+            <>
+              This problem uses the <strong>Apex Code Master practice objects</strong>, such as courses, invoices and stock.{" "}
+            </>
+          )}
+          {link}
+        </p>
+      </div>
+    );
+  }
+
   if (!org?.connected) {
     return (
       <div className={`model-card ${compact ? "compact" : ""}`}>
