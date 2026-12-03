@@ -11,7 +11,14 @@ export async function GET(req: NextRequest) {
     return res;
   };
 
-  if (params.get("error")) return back(`auth=error&reason=${encodeURIComponent(params.get("error_description") || params.get("error")!)}`);
+  if (params.get("error")) {
+    const reason = params.get("error_description") || params.get("error")!;
+    // The learner's org hasn't installed the Apex Code Master package yet: show the install step.
+    if (/not installed|not_installed|app_not_found/i.test(reason)) {
+      return back("notInstalled=1", `/connect?returnTo=${encodeURIComponent(pending?.returnTo || "/")}`);
+    }
+    return back(`auth=error&reason=${encodeURIComponent(reason)}`);
+  }
   if (!pending || params.get("state") !== pending.state) return back("auth=error&reason=Sign-in%20expired.%20Try%20again.");
 
   try {

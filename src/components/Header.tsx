@@ -67,18 +67,12 @@ export default function Header() {
                 </button>
               </>
             ) : (
-              <>
-                <a className="sandbox-link" href={`/api/auth/login?env=sandbox&returnTo=${encodeURIComponent(pathname)}`}>
-                  Using a sandbox?
-                </a>
-                <a
-                  className={`btn ${org.shared ? "btn-quiet" : "btn-primary"}`}
-                  href={`/api/auth/login?returnTo=${encodeURIComponent(pathname)}`}
-                  title="Sign in on login.salesforce.com"
-                >
-                  {org.shared ? "Use your own org" : "Connect Salesforce org"}
-                </a>
-              </>
+              <a
+                className={`btn ${org.shared ? "btn-quiet" : "btn-primary"}`}
+                href={`/connect?returnTo=${encodeURIComponent(pathname)}`}
+              >
+                {org.shared ? "Use your own org" : "Connect Salesforce org"}
+              </a>
             )}
           </div>
         </div>

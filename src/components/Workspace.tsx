@@ -50,7 +50,7 @@ export default function Workspace({ problem }: { problem: Problem }) {
   const stageAt = stageIndexOf(problem);
   const stage = stagesOf(problem.level)[stageAt];
   const levelHref = `/level/${problem.level}`;
-  const connectHref = `/api/auth/login?returnTo=${encodeURIComponent(pathname)}`;
+  const connectHref = `/connect?returnTo=${encodeURIComponent(pathname)}`;
 
   // Stage 1 is always open. Later stages wait until saved progress has loaded, then lock if needed.
   const waiting = stageAt > 0 && !ready;

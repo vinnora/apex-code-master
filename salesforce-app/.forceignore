@@ -1,0 +1,3 @@
+# Global OAuth settings (consumer key and secret) stay in the Dev Hub; policies are set per org.
+**/extlClntAppGlobalOauthSets/**
+**/extlClntAppOauthPolicies/**

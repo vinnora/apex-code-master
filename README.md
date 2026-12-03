@@ -77,16 +77,29 @@ If you change `dataModel.ts`, regenerate the SFDX source with `npm run generate:
 
 Anonymous Apex runs as the signed-in user and respects field-level security when it compiles, so new custom fields are invisible to it until the user has access. The setup step and the CLI commands both grant that access.
 
-## 1. Create the External Client App in Salesforce
+## 1. The sign-in app (External Client App package)
 
-In the Salesforce org that will own the app (your own Developer Edition org is fine):
+Learners sign in with their own orgs through the **Apex Code Master** External Client App. A *Local* External Client App only works for users of the org that owns it, so the app is shipped as a **managed package** (namespace `vinnora`). Each learner installs it once in their org; the **Connect** page (`/connect`) walks them through it.
 
-1. **Setup → External Client App Manager → New External Client App.**
-2. Enable OAuth and set the **Callback URL** to `http://localhost:3000/api/auth/callback` (add your production URL later, e.g. `https://ladder.example.com/api/auth/callback`).
-3. OAuth scopes: **Manage user data via APIs (api)** and **Perform requests at any time (refresh_token, offline_access)**.
-4. Flow: **Enable Authorization Code and Credentials Flow**. PKCE can stay on.
-5. In **Policies**, allow all users to self-authorize, so people from other orgs can connect.
-6. Copy the **Consumer Key** and **Consumer Secret**.
+- **Owner org:** the Dev Hub org `admin@apexcodemaster.main`, where the app was created with **Distribution State: Packaged**. Its consumer key and secret live there and are replicated to every org that installs the package.
+- **Namespace org:** `admin@apexcodemaster.ns` registered `vinnora` and is linked to the Dev Hub.
+- **Package source:** [`salesforce-app/`](salesforce-app/). It holds only the packageable parts of the app (`ExternalClientApplication` and `ExtlClntAppOauthSettings`); the global OAuth settings and policies are excluded in `.forceignore`.
+- **Released version:** 1.0, `04tbm0000013F1xAAE`. Install link: `https://login.salesforce.com/packaging/installPackage.apexp?p0=04tbm0000013F1xAAE`
+
+App settings in the owner org: callback URLs `https://apex.vinnora.com/api/auth/callback` and `http://localhost:3000/api/auth/callback`; scopes **api** and **refresh_token, offline_access**; PKCE and secrets required; JWT access tokens off; all users may self-authorize; IP restrictions relaxed.
+
+To change the app and ship a new version (Salesforce CLI, Node 22.15 or later):
+
+```bash
+cd salesforce-app
+sf org login web --alias vinnora-devhub --set-default-dev-hub
+sf project retrieve start --metadata ExternalClientApplication:Apex_Code_Master --metadata ExtlClntAppOauthSettings:Apex_Code_Master_oauth --target-org vinnora-devhub
+# bump versionNumber in sfdx-project.json, then:
+sf package version create --package "Apex Code Master" --installation-key-bypass --code-coverage --wait 60
+sf package version promote --package <new 04t id>
+```
+
+Then put the new `04t` Id in `SF_APP_PACKAGE_ID` (or in `DEFAULT_APP_PACKAGE_ID` in `src/app/connect/page.tsx`).
 
 ## 2. Run locally
 
@@ -96,13 +109,13 @@ cp .env.example .env.local   # then fill in the values
 npm run dev
 ```
 
-Open http://localhost:3000, click **Connect Salesforce org**, and solve a problem. The button always opens Salesforce's own sign-in page at **login.salesforce.com**, where users enter their Developer Edition or Trailhead playground username and password. Sandbox users click **Using a sandbox?** instead, which signs in at **test.salesforce.com**.
+Open http://localhost:3000, click **Connect Salesforce org**, and solve a problem. The Connect page links to the package install first; its Connect button always opens Salesforce's own sign-in page at **login.salesforce.com**, where users enter their Developer Edition or Trailhead playground username and password.
 
 Before sharing the app, run one solution for each problem in your own org. A few problems depend on standard org setup (for example the `Escalated` Case status, the `Customer - Direct` Account type, and a converted Lead status), and active validation rules or duplicate rules in an org can block test inserts.
 
 ## 3. Deploy
 
-Deploy to Vercel (or any Node host). Set the same environment variables there, with `SF_CALLBACK_URL` set to your live URL, and add that URL to the External Client App's callback list.
+Deploy to Vercel (or any Node host). Set the same environment variables there, with `SF_CALLBACK_URL` set to your live URL, and add that URL to the External Client App's callback list. `SF_CLIENT_ID` and `SF_CLIENT_SECRET` are the consumer key and secret of the packaged app in the owner org.
 
 The live site is `https://apex.vinnora.com`, so in production `SF_CALLBACK_URL` is `https://apex.vinnora.com/api/auth/callback`.
 

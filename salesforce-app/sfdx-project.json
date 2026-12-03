@@ -1,0 +1,19 @@
+{
+  "packageDirectories": [
+    {
+      "versionName": "Version 1.0",
+      "versionNumber": "1.0.0.NEXT",
+      "path": "force-app",
+      "default": true,
+      "package": "Apex Code Master",
+      "versionDescription": "Lets learners sign in to apex.vinnora.com with their own Salesforce org."
+    }
+  ],
+  "name": "apex-code-master-signin",
+  "namespace": "vinnora",
+  "sourceApiVersion": "68.0",
+  "packageAliases": {
+    "Apex Code Master": "0Hobm000000A6FRCA0",
+    "Apex Code Master@1.0.0-1": "04tbm0000013F1xAAE"
+  }
+}
