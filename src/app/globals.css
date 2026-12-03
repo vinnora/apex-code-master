@@ -412,5 +412,21 @@ body:has(.workspace) > .site-foot { display: none; }
 .dm-cli pre { background: var(--sunk); padding: 12px 14px; border-radius: 10px; overflow-x: auto; }
 .dm .intro p code { background: var(--sunk); padding: 1px 5px; border-radius: 4px; }
 
-.sandbox-link { font-size: 13px; color: var(--muted); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
-.sandbox-link:hover { color: var(--ink); }
+
+/* Connect page: install the app, then sign in */
+.connect { max-width: 760px; }
+.connect .connect-alert { margin: 0 0 20px; }
+.connect-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.connect-step {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px;
+}
+.connect-num {
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--sunk); font: 800 15px/1 var(--font-display); font-variant-numeric: tabular-nums;
+}
+.connect-step h2 { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 6px; }
+.connect-step p { color: var(--muted); margin-bottom: 14px; max-width: 60ch; }
+.connect-back { margin-top: 22px; font-size: 14px; }
+.connect-back a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.connect-back a:hover { color: var(--ink); }

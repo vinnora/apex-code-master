@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtlClntAppOauthSettings xmlns="http://soap.sforce.com/2006/04/metadata">
+    <commaSeparatedOauthScopes>Api, RefreshToken</commaSeparatedOauthScopes>
+    <externalClientApplication>Apex_Code_Master</externalClientApplication>
+    <isFirstPartyAppEnabled>false</isFirstPartyAppEnabled>
+    <label>Apex_Code_Master_oauth</label>
+    <oauthLink>00Dbm00001BUAXl:888bm000003T6cz</oauthLink>
+</ExtlClntAppOauthSettings>
