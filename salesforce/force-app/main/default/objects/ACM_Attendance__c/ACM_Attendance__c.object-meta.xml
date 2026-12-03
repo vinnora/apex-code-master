@@ -9,6 +9,6 @@
         <label>Attendance Number</label>
         <displayFormat>ATT-{00000}</displayFormat>
         <type>AutoNumber</type>
+        <startingNumber>1</startingNumber>
     </nameField>
-    <startingNumber>1</startingNumber>
 </CustomObject>

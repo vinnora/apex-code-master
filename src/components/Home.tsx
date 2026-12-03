@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LEVELS, PROBLEMS } from "@/lib/problems";
 import { useSolved } from "@/lib/progress";
 import { LEVEL_ORDER, openStageCount, stagesOf } from "@/lib/stages";
+import Orbi from "./Orbi";
 
 export default function Home() {
   const { solved } = useSolved();
@@ -13,7 +14,6 @@ export default function Home() {
     <main className="home">
       <section className="intro">
         <div className="intro-copy">
-          <p className="eyebrow">Salesforce Apex practice</p>
           <h1>Write the Apex you write at work. Run it in a real org.</h1>
           <p>
             {PROBLEMS.length} problems built on real Salesforce work, from your first insert to Batch Apex: billing with GST,
@@ -21,7 +21,9 @@ export default function Home() {
             every test run is rolled back.
           </p>
         </div>
-        <dl className="score">
+        <div className="intro-side">
+          <Orbi pose="idle-wave" height={210} className="intro-orbi" priority alt="Orbi, the Vinnora pangolin, waving hello" />
+          <dl className="score">
           <div>
             <dt>Solved</dt>
             <dd>
@@ -36,7 +38,8 @@ export default function Home() {
               <span> / {maxPoints.toLocaleString("en-IN")}</span>
             </dd>
           </div>
-        </dl>
+          </dl>
+        </div>
       </section>
 
       <section className="levels">

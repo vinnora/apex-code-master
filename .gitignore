@@ -8,3 +8,6 @@ next-env.d.ts
 # Salesforce CLI local state
 .sf/
 .sfdx/
+
+# Orbi source art (large PNGs); the web exports live in public/brand/orbi
+/mascot-image/

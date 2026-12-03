@@ -11,6 +11,7 @@ import { clearDraft, loadDraft, saveDraft, useOrg, useSolved } from "@/lib/progr
 import { isOpen, stageDone, stageIndexOf, stagesOf } from "@/lib/stages";
 import Footer from "./Footer";
 import ModelSetup from "./ModelSetup";
+import Orbi, { type OrbiPose } from "./Orbi";
 import RichText from "./RichText";
 
 function useDark() {
@@ -40,7 +41,17 @@ export default function Workspace({ problem }: { problem: Problem }) {
   const [outcome, setOutcome] = useState<RunOutcome | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [needsOrg, setNeedsOrg] = useState(false);
+  const [runs, setRuns] = useState(0);
+  const [slow, setSlow] = useState(false);
   const resultsRef = useRef<HTMLDivElement>(null);
+
+  // A run that takes more than 3 seconds gets Orbi peeking out of the ball.
+  useEffect(() => {
+    setSlow(false);
+    if (!busy) return;
+    const timer = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(timer);
+  }, [busy]);
 
   const siblings = PROBLEMS.filter((p) => p.level === problem.level);
   const idx = siblings.findIndex((p) => p.id === problem.id);
@@ -115,6 +126,7 @@ export default function Workspace({ problem }: { problem: Problem }) {
       setError("Couldn't reach the server. Check your connection and try again.");
     } finally {
       setBusy(null);
+      setRuns((n) => n + 1);
     }
   }
 
@@ -180,6 +192,32 @@ export default function Workspace({ problem }: { problem: Problem }) {
     );
   }
 
+  // Orbi reacts to the last Compile or Run beside the status line. A new key per result replays the move.
+  let orbiPose: OrbiPose = "thinking";
+  let orbiMove = "";
+  if (busy === "compile") {
+    orbiPose = slow ? "curl-peek" : "curl-ball";
+    orbiMove = slow ? "orbi-busy" : "orbi-roll";
+  } else if (busy) {
+    orbiPose = slow ? "curl-peek" : "running-tests";
+    orbiMove = "orbi-busy";
+  } else if (error) {
+    orbiPose = needsOrg ? "connect-org" : /reach the server/i.test(error) ? "timeout" : "exception";
+    orbiMove = "orbi-puzzled";
+  } else if (outcome) {
+    const limit = /LimitException|Too many|limit exceeded|CPU time/i.test(outcome.message ?? "");
+    const poses: Record<RunOutcome["status"], OrbiPose> = {
+      compiled: "connected",
+      passed: "success-jump",
+      failed: passedCount > 0 ? "partial-pass" : "tests-failed",
+      compile_error: "compile-error",
+      runtime_error: limit ? "governor-limit" : "exception",
+      model_missing: "thinking",
+    };
+    orbiPose = poses[outcome.status];
+    orbiMove = outcome.status === "passed" ? "orbi-cheer" : tone === "bad" ? "orbi-puzzled" : "orbi-pop";
+  }
+
   if (waiting) {
     return <main className={`workspace-gate level-${problem.level}`} aria-busy="true" />;
   }
@@ -190,12 +228,7 @@ export default function Workspace({ problem }: { problem: Problem }) {
     return (
       <main className={`workspace-gate level-${problem.level}`}>
         <div className="gate-card">
-          <span className="gate-mark" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-              <rect x="3" y="7" width="10" height="7" rx="1.6" />
-              <path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" />
-            </svg>
-          </span>
+          <Orbi pose="thinking" height={130} className="gate-orbi" />
           <h1>
             {level.name} Stage {stageAt + 1} is locked
           </h1>
@@ -303,6 +336,9 @@ export default function Workspace({ problem }: { problem: Problem }) {
             />
           </div>
           <div className="editor-dock">
+            <span className="dock-orbi" aria-hidden="true">
+              <Orbi key={`${orbiPose}-${runs}`} pose={orbiPose} height={52} className={orbiMove} />
+            </span>
             <p className={`dock-status dock-${tone}`} role="status">
               {status}
             </p>
@@ -373,6 +409,8 @@ export default function Workspace({ problem }: { problem: Problem }) {
 
           {outcome?.status === "passed" && (
             <div className="next-cta">
+              <Orbi pose="success-jump" height={120} className="cta-orbi orbi-cheer" alt="Orbi jumping for joy" />
+              <div className="cta-body">
               {next && !nextLocked ? (
                 <>
                   {stageComplete && stageIndexOf(next) !== stageAt && (
@@ -401,6 +439,7 @@ export default function Workspace({ problem }: { problem: Problem }) {
                   </Link>
                 </>
               )}
+              </div>
             </div>
           )}
         </div>

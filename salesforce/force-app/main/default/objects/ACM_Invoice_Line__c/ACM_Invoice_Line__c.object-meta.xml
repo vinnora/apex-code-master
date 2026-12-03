@@ -9,6 +9,6 @@
         <label>Line Number</label>
         <displayFormat>LINE-{00000}</displayFormat>
         <type>AutoNumber</type>
+        <startingNumber>1</startingNumber>
     </nameField>
-    <startingNumber>1</startingNumber>
 </CustomObject>
