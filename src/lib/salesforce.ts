@@ -47,8 +47,11 @@ export async function describeOrg(accessToken: string, instanceUrl: string) {
   };
 }
 
-// Only Developer Edition orgs (including Trailhead playgrounds) and sandboxes may run code.
-export const isAllowedOrg = (s: SfSession) => s.isSandbox || s.orgType === "Developer Edition";
+// Only free practice orgs and sandboxes may run code. Older Developer Edition orgs and
+// Trailhead playgrounds report "Developer Edition"; newer free Developer Edition sign-ups
+// report "Base Edition". Paid production editions (Professional, Enterprise, Unlimited...) stay blocked.
+const PRACTICE_ORG_TYPES = new Set(["Developer Edition", "Base Edition"]);
+export const isAllowedOrg = (s: SfSession) => s.isSandbox || PRACTICE_ORG_TYPES.has(s.orgType ?? "");
 
 const xmlEscape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");

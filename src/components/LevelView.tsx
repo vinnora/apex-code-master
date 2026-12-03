@@ -4,6 +4,9 @@ import type { CSSProperties } from "react";
 import { LEVELS, Level } from "@/lib/problems";
 import { useSolved } from "@/lib/progress";
 import { LEVEL_ORDER, STAGE_SIZE, nextProblem, openStageCount, stageDone, stagesOf } from "@/lib/stages";
+import Orbi, { type OrbiPose } from "./Orbi";
+
+const LEVEL_POSE: Record<Level, OrbiPose> = { beginner: "level-beginner", intermediate: "level-intermediate", master: "level-master" };
 
 function LockIcon() {
   return (
@@ -33,6 +36,7 @@ export default function LevelView({ level }: { level: Level }) {
       </nav>
 
       <header className="lv-head">
+        <div className="lv-copy">
         <div className="level-title">
           <span className="rung" aria-hidden="true">
             {LEVEL_ORDER.map((l, i) => (
@@ -57,6 +61,8 @@ export default function LevelView({ level }: { level: Level }) {
         <p className="lv-rule">
           Finish every problem in a stage to open the next one. Inside a stage, solve the problems in any order.
         </p>
+        </div>
+        <Orbi pose={done === total ? "success-jump" : LEVEL_POSE[level]} height={190} className="lv-orbi" priority />
       </header>
 
       <ol className="stage-list">

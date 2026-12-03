@@ -9,6 +9,6 @@
         <label>Payment Number</label>
         <displayFormat>PAY-{00000}</displayFormat>
         <type>AutoNumber</type>
+        <startingNumber>1</startingNumber>
     </nameField>
-    <startingNumber>1</startingNumber>
 </CustomObject>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Orbi from "@/components/Orbi";
 
 export const metadata: Metadata = { title: "Connect your org · Apex Code Master" };
 
@@ -19,7 +20,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
     <main className="home connect">
       <section className="intro">
         <div className="intro-copy">
-          <p className="eyebrow">Save your progress</p>
           <h1>Connect your Salesforce org</h1>
           <p>
             You can solve every problem without signing in. Connect your own Developer Edition org or Trailhead playground to keep
@@ -48,6 +48,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
                 Install in my org
               </a>
             </div>
+            <Orbi pose="install-app" height={120} className="step-orbi" priority />
           </li>
         )}
         <li className="connect-step">
@@ -61,6 +62,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
               Connect Salesforce org
             </a>
           </div>
+          <Orbi pose="connect-org" height={120} className="step-orbi" priority />
         </li>
       </ol>
 

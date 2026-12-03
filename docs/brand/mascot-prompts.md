@@ -1,4 +1,6 @@
-# Vinnora pangolin: prompt pack for Apex Code Master
+# Orbi, the Vinnora pangolin: prompt pack for Apex Code Master
+
+**Orbi** is Vinnora's mascot: a pangolin that curls into an orb (our loading spinner) and echoes the Wild Orbit identity. Use the name in UI copy, alt text and file names.
 
 Use these to generate every mascot pose the app needs. Each prompt is **Character lock + Output spec + one Pose**.
 

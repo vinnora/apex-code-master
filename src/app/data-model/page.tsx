@@ -20,7 +20,6 @@ export default function Page() {
     <main className="home dm">
       <section className="intro">
         <div className="intro-copy">
-          <p className="eyebrow">Practice objects</p>
           <h1>The Apex Code Master data model</h1>
           <p>
             Many problems use a small business data model alongside standard objects such as Account and Opportunity: courses and
